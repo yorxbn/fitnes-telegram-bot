@@ -12,7 +12,7 @@ class DatabaseManager:
         self.init_db()
     
     def init_db(self):
-        print("🔄 Создание базы данных...", flush=True)
+        print("Создание базы данных", flush=True)
         os.makedirs("data", exist_ok=True)
         
         conn = sqlite3.connect(self.db_path)

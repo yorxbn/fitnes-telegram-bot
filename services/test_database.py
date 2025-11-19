@@ -1,37 +1,36 @@
-import sqlite3
-import os
+# test_database.py
+from database import DatabaseManager
 
-print("🎯 Начало выполнения test_database.py")
-
-class DatabaseManager:
-    def __init__(self, db_path="data/test.db"):
-        self.db_path = db_path
-        self.init_db()
+def main():
+    print("Тестирование базы данных")
     
-    def init_db(self):
-        print("🔄 Шаг 1: Создание базы данных...")
-        os.makedirs("data", exist_ok=True)
-        print("✅ Шаг 2: Папка data создана")
-        
-        conn = sqlite3.connect(self.db_path)
-        print("✅ Шаг 3: Подключение к БД установлено")
-        
-        cursor = conn.cursor()
-        print("✅ Шаг 4: Курсор создан")
-
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS users (
-                user_id INTEGER PRIMARY KEY,
-                age INTEGER
-            )
-        ''')
-        print("✅ Шаг 5: Таблица users создана")
-        
-        conn.commit()
-        conn.close()
-        print("✅ Шаг 6: База данных создана!")
+    db = DatabaseManager()
+    
+    # Тестовые данные
+    test_user_id = 99999
+    db.add_user(
+        user_id=test_user_id,
+        age=30,
+        weight=80.0,
+        height=180.0,
+        goal="поддержание",
+        training_days="вт,чт",
+        location="зал"
+    )
+    print("Пользователь добавлен")
+    db.add_metric(
+        user_id=test_user_id,
+        weight=79.5,
+        calories=2200,
+        protein=160,
+        fat=60,
+        carbs=270
+    )
+    print("Метрики добавлены")
+    metrics = db.get_user_metrics(test_user_id)
+    print(f" Получено записей: {len(metrics)}")
+    print(metrics.head())
+    
 
 if __name__ == "__main__":
-    print("🚀 Запуск теста...")
-    db = DatabaseManager()
-    print("🎉 Тест завершен успешно!")
+    main()
