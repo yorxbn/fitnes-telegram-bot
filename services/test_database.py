@@ -3,9 +3,7 @@ from database import DatabaseManager
 
 def main():
     print("Тестирование базы данных")
-    
     db = DatabaseManager()
-    
     # Тестовые данные
     test_user_id = 99999
     db.add_user(
@@ -30,7 +28,5 @@ def main():
     metrics = db.get_user_metrics(test_user_id)
     print(f" Получено записей: {len(metrics)}")
     print(metrics.head())
-    
-
 if __name__ == "__main__":
     main()

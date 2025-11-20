@@ -61,8 +61,7 @@ class DatabaseManager:
         ''')
         conn.commit()
         conn.close()
-        print("База данных работает", flush=True)
-
+        print("база данных работает", flush=True)
     def add_user(self, user_id, age,weight,height,goal, training_days,location):
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
@@ -103,7 +102,6 @@ class DatabaseManager:
             AND date >= date('now', '-' || ? || ' days')
             ORDER BY date DESC
         """
-        
         df = pd.read_sql_query(query, conn, params=(user_id, days))
         conn.close()
         logger.info(f"Получено {len(df)} записей для пользователя {user_id}")
