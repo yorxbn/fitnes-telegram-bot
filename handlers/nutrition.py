@@ -159,6 +159,3 @@ def setup_nutrition_handlers(application):
     
     logger.info("Обработчики питания зарегистрированы")
 
-if __name__ == "__main__":
-    print("Тестируем handlers/nutrition.py...")
-    print("Модуль nutrition готов к работе!")
