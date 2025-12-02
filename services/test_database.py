@@ -1,22 +1,25 @@
-# test_database.py
-from database import DatabaseManager
+import asyncio
+from services.database import db_manager
 
-def main():
+async def test_database():
     print("Тестирование базы данных")
-    db = DatabaseManager()
-    # Тестовые данные
+    
     test_user_id = 99999
-    db.add_user(
+    
+    await db_manager.add_user(
         user_id=test_user_id,
         age=30,
         weight=80.0,
         height=180.0,
         goal="поддержание",
         training_days="вт,чт",
-        location="зал"
+        location="зал",
+        username="test_user",
+        full_name="Тестовый Пользователь"
     )
     print("Пользователь добавлен")
-    db.add_metric(
+    
+    await db_manager.add_metric(
         user_id=test_user_id,
         weight=79.5,
         calories=2200,
@@ -25,8 +28,34 @@ def main():
         carbs=270
     )
     print("Метрики добавлены")
-    metrics = db.get_user_metrics(test_user_id)
-    print(f" Получено записей: {len(metrics)}")
-    print(metrics.head())
+    
+    user = await db_manager.get_user(test_user_id)
+    if user:
+        print(f"Данные пользователя: {user}")
+    
+    metrics = await db_manager.get_user_metrics_df(test_user_id, days=7)
+    print(f"Получено записей: {len(metrics)}")
+    if not metrics.empty:
+        print(metrics.head())
+    
+    await db_manager.add_workout_log(
+        user_id=test_user_id,
+        workout_type="Силовая тренировка",
+        duration_minutes=60
+    )
+    print("Тренировка добавлена")
+    
+    workouts = await db_manager.get_user_workouts(test_user_id, days=7)
+    print(f"Тренировок за 7 дней: {len(workouts)}")
+    
+    stats = await db_manager.get_user_stats(test_user_id, days=7)
+    print(f"Статистика: {stats}")
+
+async def main():
+    try:
+        await test_database()
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
