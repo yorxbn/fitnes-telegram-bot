@@ -1,22 +1,30 @@
-import sqlite3
-import pandas as pd
-from datetime import datetime, date
 import os
+import pandas as pd
+from datetime import date
 import logging
 import aiosqlite
 from typing import Optional, Dict, Any, List
+from config import DATABASE_URL
 
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
 
 
 class DatabaseManager:
-    def __init__(self, db_path: str = "data/fitness_bot.db"):
-        self.db_path = db_path
+    def __init__(self, db_path: str = None):
+        if db_path:
+            self.db_path = db_path
+        elif "sqlite:///" in DATABASE_URL:
+            self.db_path = DATABASE_URL.replace("sqlite:///", "")
+        else:
+            self.db_path = "data/fitness_bot.db"
+        
         self._init_sync_db()
     
     def _init_sync_db(self):
-        os.makedirs("data", exist_ok=True)
+        import sqlite3
+        
+        os.makedirs(os.path.dirname(self.db_path) if "/" in self.db_path else "data", exist_ok=True)
         
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
@@ -89,7 +97,7 @@ class DatabaseManager:
             ''', (user_id, username, full_name, age, weight, height, goal, training_days, location))
             await conn.commit()
         
-        logger.info(f"Пользователь {user_id} сохранен в базу")
+        logger.info(f"Пользователь {user_id} сохранен")
         return True
     
     async def get_user(self, user_id: int) -> Optional[Dict[str, Any]]:
@@ -99,10 +107,7 @@ class DatabaseManager:
                 SELECT * FROM users WHERE user_id = ?
             ''', (user_id,))
             row = await cursor.fetchone()
-            
-            if row:
-                return dict(row)
-            return None
+            return dict(row) if row else None
     
     async def add_metric(
         self, 
@@ -115,7 +120,6 @@ class DatabaseManager:
     ) -> bool:
         async with await self._get_connection() as conn:
             today = date.today().isoformat()
-            
             await conn.execute('''
                 INSERT OR REPLACE INTO user_metrics 
                 (user_id, date, weight, calories, protein, fat, carbs)
@@ -135,7 +139,6 @@ class DatabaseManager:
     ) -> bool:
         async with await self._get_connection() as conn:
             today = date.today().isoformat()
-            
             await conn.execute('''
                 INSERT INTO workout_logs 
                 (user_id, date, workout_type, completed, duration_minutes)
@@ -160,10 +163,7 @@ class DatabaseManager:
             rows = await cursor.fetchall()
             columns = [description[0] for description in cursor.description]
             
-            if rows:
-                df = pd.DataFrame(rows, columns=columns)
-            else:
-                df = pd.DataFrame(columns=columns)
+            df = pd.DataFrame(rows, columns=columns) if rows else pd.DataFrame(columns=columns)
         
         logger.info(f"Получено {len(df)} записей для пользователя {user_id}")
         return df
@@ -197,7 +197,6 @@ class DatabaseManager:
                 WHERE user_id = ? 
                 AND date >= date('now', '-' || ? || ' days')
             ''', (user_id, days))
-            
             metrics_stats = await cursor.fetchone()
             
             cursor = await conn.execute('''
@@ -209,7 +208,6 @@ class DatabaseManager:
                 WHERE user_id = ? 
                 AND date >= date('now', '-' || ? || ' days')
             ''', (user_id, days))
-            
             workouts_stats = await cursor.fetchone()
             
             return {
