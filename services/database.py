@@ -3,25 +3,29 @@ import pandas as pd
 from datetime import datetime, date
 import os
 import logging
+import aiosqlite
+from typing import Optional, Dict, Any, List
+
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
 
+
 class DatabaseManager:
-    def __init__(self, db_path="data/fitness_bot.db"):
+    def __init__(self, db_path: str = "data/fitness_bot.db"):
         self.db_path = db_path
-        self.init_db()
+        self._init_sync_db()
     
-    def init_db(self):
-        print("Создание базы данных",flush=True)
+    def _init_sync_db(self):
         os.makedirs("data", exist_ok=True)
         
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
 
-        #пацыки это таблица с пользователями и их данными
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS users (
                 user_id INTEGER PRIMARY KEY,
+                username TEXT,
+                full_name TEXT,
                 age INTEGER,
                 weight REAL,
                 height REAL,
@@ -31,7 +35,7 @@ class DatabaseManager:
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )  
         ''')
-        # таблица с метриками пользователей
+        
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS user_metrics (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,7 +51,6 @@ class DatabaseManager:
             )
         ''')
 
-        #таблица с данными о тренировках    
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS workout_logs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -59,51 +62,160 @@ class DatabaseManager:
                 FOREIGN KEY (user_id) REFERENCES users (user_id)
             )
         ''')
+        
         conn.commit()
         conn.close()
-        print("база данных работает", flush=True)
-    def add_user(self, user_id, age,weight,height,goal, training_days,location):
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
-        #замена/добавление пользователя если уже существует
-        cursor.execute('''
-            INSERT OR REPLACE INTO users 
-            (user_id, age, weight, height, goal, training_days, location)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (user_id, age, weight, height, goal, training_days, location))
-        conn.commit()
-        conn.close()
+    
+    async def _get_connection(self) -> aiosqlite.Connection:
+        return await aiosqlite.connect(self.db_path)
+    
+    async def add_user(
+        self, 
+        user_id: int, 
+        age: Optional[int] = None,
+        weight: Optional[float] = None,
+        height: Optional[float] = None,
+        goal: Optional[str] = None,
+        training_days: Optional[str] = None,
+        location: Optional[str] = None,
+        username: Optional[str] = None,
+        full_name: Optional[str] = None
+    ) -> bool:
+        async with await self._get_connection() as conn:
+            await conn.execute('''
+                INSERT OR REPLACE INTO users 
+                (user_id, username, full_name, age, weight, height, goal, training_days, location)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (user_id, username, full_name, age, weight, height, goal, training_days, location))
+            await conn.commit()
+        
         logger.info(f"Пользователь {user_id} сохранен в базу")
         return True
     
-    def add_metric(self, user_id, weight=None, calories=None, protein=None, fat=None, carbs=None):
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
+    async def get_user(self, user_id: int) -> Optional[Dict[str, Any]]:
+        async with await self._get_connection() as conn:
+            conn.row_factory = aiosqlite.Row
+            cursor = await conn.execute('''
+                SELECT * FROM users WHERE user_id = ?
+            ''', (user_id,))
+            row = await cursor.fetchone()
+            
+            if row:
+                return dict(row)
+            return None
+    
+    async def add_metric(
+        self, 
+        user_id: int, 
+        weight: Optional[float] = None, 
+        calories: Optional[int] = None, 
+        protein: Optional[int] = None, 
+        fat: Optional[int] = None, 
+        carbs: Optional[int] = None
+    ) -> bool:
+        async with await self._get_connection() as conn:
+            today = date.today().isoformat()
+            
+            await conn.execute('''
+                INSERT OR REPLACE INTO user_metrics 
+                (user_id, date, weight, calories, protein, fat, carbs)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', (user_id, today, weight, calories, protein, fat, carbs))
+            await conn.commit()
         
-        today = date.today().isoformat()
-        
-        cursor.execute('''
-            INSERT OR REPLACE INTO user_metrics 
-            (user_id, date, weight, calories, protein, fat, carbs)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', (user_id, today, weight, calories, protein, fat, carbs))
-        conn.commit()
-        conn.close()
-        logger.info(f"метрики юзера {user_id} сохранены в базу")
+        logger.info(f"Метрики пользователя {user_id} сохранены")
         return True
     
-    def get_user_metrics(self, user_id, days=30):
-        conn = sqlite3.connect(self.db_path)
+    async def add_workout_log(
+        self,
+        user_id: int,
+        workout_type: str,
+        duration_minutes: int,
+        completed: bool = True
+    ) -> bool:
+        async with await self._get_connection() as conn:
+            today = date.today().isoformat()
+            
+            await conn.execute('''
+                INSERT INTO workout_logs 
+                (user_id, date, workout_type, completed, duration_minutes)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (user_id, today, workout_type, completed, duration_minutes))
+            await conn.commit()
         
-        query = """
-            SELECT date, weight, calories, protein, fat, carbs
-            FROM user_metrics 
-            WHERE user_id = ? 
-            AND date >= date('now', '-' || ? || ' days')
-            ORDER BY date DESC
-        """
-        df = pd.read_sql_query(query, conn, params=(user_id, days))
-        conn.close()
+        logger.info(f"Тренировка пользователя {user_id} сохранена")
+        return True
+    
+    async def get_user_metrics_df(self, user_id: int, days: int = 30) -> pd.DataFrame:
+        async with await self._get_connection() as conn:
+            query = """
+                SELECT date, weight, calories, protein, fat, carbs
+                FROM user_metrics 
+                WHERE user_id = ? 
+                AND date >= date('now', '-' || ? || ' days')
+                ORDER BY date DESC
+            """
+            
+            cursor = await conn.execute(query, (user_id, days))
+            rows = await cursor.fetchall()
+            columns = [description[0] for description in cursor.description]
+            
+            if rows:
+                df = pd.DataFrame(rows, columns=columns)
+            else:
+                df = pd.DataFrame(columns=columns)
+        
         logger.info(f"Получено {len(df)} записей для пользователя {user_id}")
         return df
     
+    async def get_user_workouts(self, user_id: int, days: int = 30) -> List[Dict[str, Any]]:
+        async with await self._get_connection() as conn:
+            conn.row_factory = aiosqlite.Row
+            cursor = await conn.execute('''
+                SELECT * FROM workout_logs 
+                WHERE user_id = ? 
+                AND date >= date('now', '-' || ? || ' days')
+                ORDER BY date DESC
+            ''', (user_id, days))
+            
+            rows = await cursor.fetchall()
+            return [dict(row) for row in rows]
+    
+    async def get_user_stats(self, user_id: int, days: int = 30) -> Dict[str, Any]:
+        async with await self._get_connection() as conn:
+            conn.row_factory = aiosqlite.Row
+            
+            cursor = await conn.execute('''
+                SELECT 
+                    AVG(weight) as avg_weight,
+                    AVG(calories) as avg_calories,
+                    AVG(protein) as avg_protein,
+                    AVG(fat) as avg_fat,
+                    AVG(carbs) as avg_carbs,
+                    COUNT(*) as total_days
+                FROM user_metrics 
+                WHERE user_id = ? 
+                AND date >= date('now', '-' || ? || ' days')
+            ''', (user_id, days))
+            
+            metrics_stats = await cursor.fetchone()
+            
+            cursor = await conn.execute('''
+                SELECT 
+                    COUNT(*) as total_workouts,
+                    SUM(duration_minutes) as total_minutes,
+                    AVG(duration_minutes) as avg_duration
+                FROM workout_logs 
+                WHERE user_id = ? 
+                AND date >= date('now', '-' || ? || ' days')
+            ''', (user_id, days))
+            
+            workouts_stats = await cursor.fetchone()
+            
+            return {
+                'metrics': dict(metrics_stats) if metrics_stats else {},
+                'workouts': dict(workouts_stats) if workouts_stats else {}
+            }
+
+
+db_manager = DatabaseManager()

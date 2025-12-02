@@ -1,86 +1,98 @@
-from telegram import Update
-from telegram.ext import ContextTypes, CommandHandler
-from services.database import DatabaseManager
-from services.excel_generator import ExcelReportGenerator
+from aiogram import Router, types
+from aiogram.filters import Command
+from services.database import db_manager
+from services.excel_generator import excel_generator
 import logging
 import os
+
 logger = logging.getLogger(__name__)
-db = DatabaseManager() #экземпляр базы данных и генератора отчета
-excel_generator = ExcelReportGenerator(db)
-async def analytics_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+router = Router()
+
+
+@router.message(Command("analys"))
+async def analytics_command(message: types.Message):
     try:
-        user_id = update.effective_user.id
-        wait_message = await update.message.reply_text("ваш отчет скоро будет готов") #вейтмесседж пользователю при команде о получении отчета
-        filename = excel_generator.generate_user_report(user_id, days=30)
+        user_id = message.from_user.id
+        wait_message = await message.answer("Ваш отчет скоро будет готов...")
+        
+        filename = await excel_generator.generate_user_report(user_id, days=30)
+        
         if not filename:
-            await wait_message.edit_text( #вейтмесседж при недостаточных отчетах для отчета или неполного цикла
-                "недостаточно данных для отчета\n\n"
-                "добавьте данные через команды:\n"
-                "• /track - питание\n"  
+            await wait_message.edit_text(
+                "Недостаточно данных для отчета\n\n"
+                "Добавьте данные через команды:\n"
+                "• /track - питание\n"
                 "• /weight - вес\n"
-                "• возвращайтесь, спустя некоторое время активного пользования ботом"
+                "• Возвращайтесь, спустя некоторое время активного пользования ботом"
             )
             return
+        
         with open(filename, 'rb') as file:
-            await update.message.reply_document(
-                document=file,
-                filename=f"fitness_report_{user_id}.xlsx",
-                caption="ваш фитнесс отчет готов\n\n"
+            await message.answer_document(
+                types.BufferedInputFile(
+                    file.read(),
+                    filename=f"fitness_report_{user_id}.xlsx"
+                ),
+                caption="Ваш фитнес отчет готов\n\n"
                        "В отчете:\n"
-                       "• ваш прогресс\n" 
-                       "• история изменения веса\n"
-                       "• статистика питания"
+                       "• Ваш прогресс\n"
+                       "• История изменения веса\n"
+                       "• Статистика питания"
             )
-        await wait_message.delete() #удаление вейтмесседжа "генерирую"
-        try: #очищение временного афйла
+        
+        await wait_message.delete()
+        
+        try:
             os.remove(filename)
-            logger.info(f"временный файл удален: {filename}")
+            logger.info(f"Временный файл удален: {filename}")
         except Exception as e:
-            logger.warning(f"не удалось удалить временный файл: {e}")
+            logger.warning(f"Не удалось удалить временный файл: {e}")
+            
     except Exception as e:
-        logger.error(f"ошибка в analytics_command: {e}")
-        await update.message.reply_text("ошибка при генерации отчета")
+        logger.error(f"Ошибка в analytics_command: {e}")
+        await message.answer("Ошибка при генерации отчета")
 
-        #короткая семидневная статистика 
-async def quick_stats(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+@router.message(Command("quickstats", "stats"))
+async def quick_stats(message: types.Message):
     try:
-        user_id= update.effective_user.id
-        metrics= db.get_user_metrics(user_id, days=7)
+        user_id = message.from_user.id
+        metrics = await db_manager.get_user_metrics_df(user_id, days=7)
+        
         if metrics.empty:
-            await update.message.reply_text("нет данных за неделю")
-            await update.message.reply_text(
-                "быстрая статистика\n\n"
-                "данных за неделю нет\n"
-                "используйте /track и /weight чтобы начать отслеживание")
+            await message.answer(
+                "Быстрая статистика\n\n"
+                "Данных за неделю нет\n"
+                "Используйте /track и /weight чтобы начать отслеживание"
+            )
             return
-        weight_data = metrics[metrics['weight'].notna()] #подсчет статикстики
+        
+        weight_data = metrics[metrics['weight'].notna()]
         nutrition_data = metrics[metrics['calories'].notna()]
-        response = "быстрая статистика (7 дней)\n\n"
-
+        response = "Быстрая статистика (7 дней)\n\n"
+        
         if not weight_data.empty:
-            current_weight= weight_data.iloc[0]['weight'] #считаем прогресс за неделю
-            start_weight= weight_data.iloc[-1]['weight']
+            current_weight = weight_data.iloc[0]['weight']
+            start_weight = weight_data.iloc[-1]['weight']
             change = current_weight - start_weight
-            response += f"вес: {current_weight} кг\n" #ответ пользователю
-            response += f"прогресс: {change:+.1f} кг\n\n"
+            response += f"Вес: {current_weight} кг\n"
+            response += f"Прогресс: {change:+.1f} кг\n\n"
+        
         if not nutrition_data.empty:
-            avg_calories =nutrition_data['calories'].mean() #считаем статистику по кбжу
+            avg_calories = nutrition_data['calories'].mean()
             avg_protein = nutrition_data['protein'].mean()
             avg_fat = nutrition_data['fat'].mean()
-            avg_carbs= nutrition_data['carbs'].mean()
-            response += "питание:\n"
-            response+=f"•среднее колво калорий: {avg_calories:.0f} ккал/день\n" #выдаем статистику
-            response +=f"•среднее колво белков: {avg_protein:.0f} г/день\n"
-            response+=f"• жиры: {avg_fat:.0f} г\n"
-            response+=f"• углеводы: {avg_carbs:.0f} г\n\n"
-        response += "для полного отчета обратитесь к разработчику @yorxban для получения скрытой команды"
-        await update.message.reply_text(response)
+            avg_carbs = nutrition_data['carbs'].mean()
+            
+            response += "Питание:\n"
+            response += f"• Среднее кол-во калорий: {avg_calories:.0f} ккал/день\n"
+            response += f"• Среднее кол-во белков: {avg_protein:.0f} г/день\n"
+            response += f"• Жиры: {avg_fat:.0f} г\n"
+            response += f"• Углеводы: {avg_carbs:.0f} г\n\n"
+        
+        response += "Для полного отчета используйте /analys"
+        await message.answer(response)
+        
     except Exception as e:
-        logger.error(f"ошибка в quick_stats: {e}")
-        await update.message.reply_text("ошибка при получении статистики")
-
-def setup_analytics_handlers(application): #гистрирация обработчиков аналитики в приложении
-    application.add_handler(CommandHandler("analys", analytics_command))
-    application.add_handler(CommandHandler("quickstats", quick_stats))
-    application.add_handler(CommandHandler("stats", quick_stats))
-    logger.info("обработчики аналитики зарегистрированы")
+        logger.error(f"Ошибка в quick_stats: {e}")
+        await message.answer("Ошибка при получении статистики")
