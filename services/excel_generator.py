@@ -8,7 +8,6 @@ import os
 
 logger = logging.getLogger(__name__)
 
-
 class ExcelReportGenerator:
     def __init__(self, db_manager):
         self.db = db_manager
@@ -26,8 +25,8 @@ class ExcelReportGenerator:
             self._create_weight_sheet(wb, metrics)
             self._create_nutrition_sheet(wb, metrics)
 
-            os.makedirs("data", exist_ok=True)
-            filename = f"data/report_{user_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            os.makedirs("data/reports", exist_ok=True)
+            filename = f"data/reports/report_{user_id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
             wb.save(filename)
             
             logger.info(f"Отчет создан {filename}")

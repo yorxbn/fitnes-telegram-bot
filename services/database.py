@@ -6,7 +6,6 @@ import aiosqlite
 from typing import Optional, Dict, Any, List
 from config import DATABASE_URL
 
-logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
 
 
@@ -37,6 +36,9 @@ class DatabaseManager:
                 age INTEGER,
                 weight REAL,
                 height REAL,
+                gender TEXT DEFAULT 'мужчина',
+                activity_level TEXT DEFAULT 'средняя',
+                experience TEXT DEFAULT 'начинающий',
                 goal TEXT,
                 training_days TEXT,
                 location TEXT,
@@ -71,6 +73,16 @@ class DatabaseManager:
             )
         ''')
         
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS training_plans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                plan_text TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (user_id)
+            )
+        ''')
+        
         conn.commit()
         conn.close()
     
@@ -83,6 +95,9 @@ class DatabaseManager:
         age: Optional[int] = None,
         weight: Optional[float] = None,
         height: Optional[float] = None,
+        gender: Optional[str] = None,
+        activity_level: Optional[str] = None,
+        experience: Optional[str] = None,
         goal: Optional[str] = None,
         training_days: Optional[str] = None,
         location: Optional[str] = None,
@@ -92,9 +107,9 @@ class DatabaseManager:
         async with await self._get_connection() as conn:
             await conn.execute('''
                 INSERT OR REPLACE INTO users 
-                (user_id, username, full_name, age, weight, height, goal, training_days, location)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ''', (user_id, username, full_name, age, weight, height, goal, training_days, location))
+                (user_id, username, full_name, age, weight, height, gender, activity_level, experience, goal, training_days, location)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (user_id, username, full_name, age, weight, height, gender, activity_level, experience, goal, training_days, location))
             await conn.commit()
         
         logger.info(f"Пользователь {user_id} сохранен")
@@ -108,6 +123,21 @@ class DatabaseManager:
             ''', (user_id,))
             row = await cursor.fetchone()
             return dict(row) if row else None
+    
+    async def get_user_profile(self, user_id: int) -> Optional[Dict[str, Any]]:
+        user = await self.get_user(user_id)
+        if not user:
+            return None
+        
+        return {
+            'weight': user.get('weight', 70.0),
+            'height': user.get('height', 175.0),
+            'age': user.get('age', 25),
+            'gender': user.get('gender', 'мужчина'),
+            'activity_level': user.get('activity_level', 'средняя'),
+            'experience': user.get('experience', 'начинающий'),
+            'goal': user.get('goal', 'поддержание')
+        }
     
     async def add_metric(
         self, 
@@ -148,6 +178,27 @@ class DatabaseManager:
         
         logger.info(f"Тренировка пользователя {user_id} сохранена")
         return True
+    
+    async def save_training_plan(self, user_id: int, plan_text: str) -> bool:
+        async with await self._get_connection() as conn:
+            await conn.execute('''
+                INSERT INTO training_plans (user_id, plan_text) VALUES (?, ?)
+            ''', (user_id, plan_text))
+            await conn.commit()
+        
+        logger.info(f"План тренировки пользователя {user_id} сохранен")
+        return True
+    
+    async def get_latest_training_plan(self, user_id: int) -> Optional[str]:
+        async with await self._get_connection() as conn:
+            cursor = await conn.execute('''
+                SELECT plan_text FROM training_plans 
+                WHERE user_id = ? 
+                ORDER BY created_at DESC 
+                LIMIT 1
+            ''', (user_id,))
+            row = await cursor.fetchone()
+            return row[0] if row else None
     
     async def get_user_metrics_df(self, user_id: int, days: int = 30) -> pd.DataFrame:
         async with await self._get_connection() as conn:

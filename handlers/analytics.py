@@ -1,13 +1,14 @@
 from aiogram import Router, types
 from aiogram.filters import Command
 from services.database import db_manager
-from services.excel_generator import excel_generator
+from services.excel_generator import ExcelReportGenerator
 import logging
 import os
 
 logger = logging.getLogger(__name__)
 router = Router()
 
+excel_generator = ExcelReportGenerator(db_manager)
 
 @router.message(Command("analys"))
 async def analytics_command(message: types.Message):
@@ -51,7 +52,6 @@ async def analytics_command(message: types.Message):
     except Exception as e:
         logger.error(f"Ошибка в analytics_command: {e}")
         await message.answer("Ошибка при генерации отчета")
-
 
 @router.message(Command("quickstats", "stats"))
 async def quick_stats(message: types.Message):
