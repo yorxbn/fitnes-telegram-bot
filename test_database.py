@@ -6,7 +6,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 async def test_database_logic():
     """Тест логики БД без реального подключения"""
-    print("Тестируем логику базы данных...")
+    print("Тестируем логику базы данных")
     from services.database import DatabaseManager
     db = DatabaseManager(":memory:")  # Используем in-memory БД для теста
     print("DatabaseManager инициализирован")
@@ -16,7 +16,7 @@ async def test_database_logic():
     print(f"   - get_user: {hasattr(db, 'get_user')}")
     print(f"   - add_metric: {hasattr(db, 'add_metric')}")
     print(f"   - get_user_metrics_df: {hasattr(db, 'get_user_metrics_df')}")
-    print("\n🔗 Проверяем связи между модулями:")
+    print("\nПроверяем связи между модулями:")
     try:
         from services.calculator import calculate_kbj
         result = calculate_kbj(70, 175, 25, 'мужчина', 'средняя', 'поддержание')
@@ -28,7 +28,7 @@ async def test_database_logic():
         ai = AIClient()
         print(f"ai_client.py работает: API_URL={ai.api_url}")
     except Exception as e:
-        print(f"⚠️  ai_client.py: {e} (нужен AI_API_KEY в .env)")
+        print(f"ai_client.py: {e} (нужен AI_API_KEY в .env)")
     try:
         from handlers.nutrition import router as nutrition_router
         print(f"handlers/nutrition.py импортируется")
