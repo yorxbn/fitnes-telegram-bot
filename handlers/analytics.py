@@ -14,7 +14,7 @@ excel_generator = ExcelReportGenerator(db_manager)
 async def analytics_command(message: types.Message):
     try:
         user_id = message.from_user.id
-        wait_message = await message.answer("Ваш отчет скоро будет готов...")
+        wait_message = await message.answer("Ваш отчет скоро будет готов")
         
         filename = await excel_generator.generate_user_report(user_id, days=30)
         
