@@ -1,0 +1,169 @@
+2025-12-09 13:53:28,849 - __main__ - INFO - === Запуск Fitness Bot ===
+2025-12-09 13:53:28,852 - __main__ - INFO - Роутеры зарегистрированы:
+2025-12-09 13:53:28,852 - __main__ - INFO - • start_router
+2025-12-09 13:53:28,852 - __main__ - INFO - • analytics_router
+2025-12-09 13:53:28,852 - __main__ - INFO - • nutrition_router
+2025-12-09 13:53:28,852 - __main__ - INFO - • training_router
+2025-12-09 13:53:29,092 - __main__ - INFO - Бот запущен и ожидает сообщений...
+2025-12-09 13:53:29,092 - aiogram.dispatcher - INFO - Start polling
+2025-12-09 13:53:29,151 - aiogram.dispatcher - INFO - Run polling for bot @fitness_misis_bot id=7501922827 - 'фитнесс помощник мисис'
+2025-12-09 13:53:47,169 - aiogram.event - INFO - Update id=79778816 is handled. Duration 277 ms by bot id=7501922827
+2025-12-09 13:53:53,215 - aiogram.event - INFO - Update id=79778817 is handled. Duration 89 ms by bot id=7501922827
+2025-12-09 13:53:54,207 - aiogram.event - INFO - Update id=79778818 is handled. Duration 95 ms by bot id=7501922827
+2025-12-09 13:53:58,073 - aiogram.event - INFO - Update id=79778819 is handled. Duration 157 ms by bot id=7501922827
+2025-12-09 13:54:02,862 - aiogram.event - INFO - Update id=79778820 is not handled. Duration 2 ms by bot id=7501922827
+2025-12-09 13:54:03,303 - aiogram.event - INFO - Update id=79778821 is handled. Duration 98 ms by bot id=7501922827
+2025-12-09 13:54:08,967 - aiogram.event - INFO - Update id=79778822 is not handled. Duration 2 ms by bot id=7501922827
+2025-12-09 13:54:08,967 - aiogram.event - ERROR - Cause exception while process update id=79778822 by bot id=7501922827
+RuntimeError: threads can only be started once
+Traceback (most recent call last):
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 309, in _process_update
+    response = await self.feed_update(bot, update, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 158, in feed_update
+    response = await self.update.wrap_outer_middleware(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/error.py", line 25, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/user_context.py", line 49, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/fsm/middleware.py", line 42, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 276, in _listen_update
+    return await self.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 170, in _propagate_event
+    response = await router.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 162, in _propagate_event
+    response = await observer.trigger(event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/handlers/start.py", line 224, in show_profile
+    user = await db_manager.get_user(message.from_user.id)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/services/database.py", line 119, in get_user
+    async with await self._get_connection() as conn:
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiosqlite/core.py", line 153, in __aenter__
+    return await self
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiosqlite/core.py", line 149, in __await__
+    self.start()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/threading.py", line 887, in start
+    raise RuntimeError("threads can only be started once")
+RuntimeError: threads can only be started once
+2025-12-09 13:54:10,461 - aiogram.event - INFO - Update id=79778823 is handled. Duration 197 ms by bot id=7501922827
+2025-12-09 13:54:13,930 - aiogram.event - INFO - Update id=79778824 is handled. Duration 106 ms by bot id=7501922827
+2025-12-09 13:54:17,042 - aiogram.event - INFO - Update id=79778825 is handled. Duration 126 ms by bot id=7501922827
+2025-12-09 13:54:23,651 - aiogram.event - INFO - Update id=79778826 is handled. Duration 104 ms by bot id=7501922827
+2025-12-09 13:54:29,619 - aiogram.event - INFO - Update id=79778827 is not handled. Duration 1 ms by bot id=7501922827
+2025-12-09 13:54:29,619 - aiogram.event - ERROR - Cause exception while process update id=79778827 by bot id=7501922827
+KeyError: 'goal'
+Traceback (most recent call last):
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 309, in _process_update
+    response = await self.feed_update(bot, update, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 158, in feed_update
+    response = await self.update.wrap_outer_middleware(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/error.py", line 25, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/user_context.py", line 49, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/fsm/middleware.py", line 42, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 276, in _listen_update
+    return await self.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 170, in _propagate_event
+    response = await router.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 162, in _propagate_event
+    response = await observer.trigger(event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/handlers/start.py", line 178, in process_goal
+    goal=data['goal'].lower(),
+KeyError: 'goal'
+2025-12-09 13:54:44,468 - aiogram.dispatcher - WARNING - Received SIGINT signal
+2025-12-09 13:54:44,468 - aiogram.dispatcher - INFO - Polling stopped for bot @fitness_misis_bot id=7501922827 - 'фитнесс помощник мисис'
+2025-12-09 13:54:44,468 - aiogram.dispatcher - INFO - Polling stopped
+2025-12-09 13:54:44,720 - __main__ - INFO - Бот остановлен
+2025-12-09 13:54:52,743 - __main__ - INFO - === Запуск Fitness Bot ===
+2025-12-09 13:54:52,746 - __main__ - INFO - Роутеры зарегистрированы:
+2025-12-09 13:54:52,746 - __main__ - INFO - • start_router
+2025-12-09 13:54:52,746 - __main__ - INFO - • analytics_router
+2025-12-09 13:54:52,746 - __main__ - INFO - • nutrition_router
+2025-12-09 13:54:52,746 - __main__ - INFO - • training_router
+2025-12-09 13:54:52,955 - __main__ - INFO - Бот запущен и ожидает сообщений...
+2025-12-09 13:54:52,956 - aiogram.dispatcher - INFO - Start polling
+2025-12-09 13:54:53,008 - aiogram.dispatcher - INFO - Run polling for bot @fitness_misis_bot id=7501922827 - 'фитнесс помощник мисис'
+2025-12-09 13:55:05,382 - aiogram.event - INFO - Update id=79778828 is handled. Duration 337 ms by bot id=7501922827
+2025-12-09 13:55:08,406 - aiogram.event - INFO - Update id=79778829 is handled. Duration 103 ms by bot id=7501922827
+2025-12-09 13:55:15,861 - aiogram.event - INFO - Update id=79778830 is handled. Duration 201 ms by bot id=7501922827
+2025-12-09 13:55:19,334 - aiogram.event - INFO - Update id=79778831 is handled. Duration 135 ms by bot id=7501922827
+2025-12-09 13:55:23,732 - aiogram.event - INFO - Update id=79778832 is handled. Duration 140 ms by bot id=7501922827
+2025-12-09 13:55:26,431 - aiogram.event - INFO - Update id=79778833 is handled. Duration 114 ms by bot id=7501922827
+2025-12-09 13:55:32,767 - aiogram.event - INFO - Update id=79778834 is handled. Duration 130 ms by bot id=7501922827
+2025-12-09 13:55:35,416 - aiogram.event - INFO - Update id=79778835 is handled. Duration 183 ms by bot id=7501922827
+2025-12-09 13:55:37,092 - aiogram.event - INFO - Update id=79778836 is not handled. Duration 1 ms by bot id=7501922827
+2025-12-09 13:55:37,092 - aiogram.event - ERROR - Cause exception while process update id=79778836 by bot id=7501922827
+KeyError: 'goal'
+Traceback (most recent call last):
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 309, in _process_update
+    response = await self.feed_update(bot, update, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 158, in feed_update
+    response = await self.update.wrap_outer_middleware(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/error.py", line 25, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/middlewares/user_context.py", line 49, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/fsm/middleware.py", line 42, in __call__
+    return await handler(event, data)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/dispatcher.py", line 276, in _listen_update
+    return await self.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 170, in _propagate_event
+    response = await router.propagate_event(update_type=update_type, event=event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 142, in propagate_event
+    return await observer.wrap_outer_middleware(_wrapped, event=event, data=kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 137, in _wrapped
+    return await self._propagate_event(
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/router.py", line 162, in _propagate_event
+    response = await observer.trigger(event, **kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/telegram.py", line 121, in trigger
+    return await wrapped_inner(event, kwargs)
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/.venv/lib/python3.9/site-packages/aiogram/dispatcher/event/handler.py", line 43, in call
+    return await wrapped()
+  File "/Users/romanoff/Desktop/МИСИС/fitnes-telegram-bot2/handlers/start.py", line 178, in process_goal
+    goal=data['goal'].lower(),
+KeyError: 'goal'
+2025-12-09 13:58:40,623 - aiogram.dispatcher - WARNING - Received SIGINT signal
+2025-12-09 13:58:40,623 - aiogram.dispatcher - INFO - Polling stopped for bot @fitness_misis_bot id=7501922827 - 'фитнесс помощник мисис'
+2025-12-09 13:58:40,624 - aiogram.dispatcher - INFO - Polling stopped
+2025-12-09 13:58:40,875 - __main__ - INFO - Бот остановлен
