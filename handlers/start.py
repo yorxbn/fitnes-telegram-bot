@@ -13,7 +13,7 @@ class Questionnaire(StatesGroup):
     weight = State()
     height = State()
     gender = State()
-    activity = State()
+    activity_level = State()  # Изменено с activity на activity_level
     experience = State()
     goal = State()
 
@@ -140,7 +140,7 @@ async def cmd_help(message: types.Message):
 /calories - Моя норма КБЖУ
 
 <b>Аналитика:</b>
-/stats - Статистика за неделю
+/quickstats - Статистика за неделю
 /analytics - Полный отчет
 """
     await message.answer(help_text, reply_markup=get_main_keyboard())
@@ -251,10 +251,10 @@ async def process_gender(message: types.Message, state: FSMContext):
         "🔥 <b>Очень высокая</b> - тяжелый физический труд",
         reply_markup=get_activity_keyboard()
     )
-    await state.set_state(Questionnaire.activity)
+    await state.set_state(Questionnaire.activity_level)  # Изменено с activity на activity_level
 
 
-@router.message(Questionnaire.activity)
+@router.message(Questionnaire.activity_level)  # Изменено с activity на activity_level
 async def process_activity(message: types.Message, state: FSMContext):
     """Обработка уровня активности"""
     text = message.text.strip()
@@ -359,7 +359,7 @@ async def process_goal(message: types.Message, state: FSMContext):
         gender=data['gender'],
         activity_level=data['activity_level'],
         experience=data['experience'],
-        goal=goal,  # <-- Используем переменную goal, а не data['goal']
+        goal=goal,
         username=message.from_user.username,
         full_name=message.from_user.full_name
     )
@@ -381,7 +381,7 @@ async def process_goal(message: types.Message, state: FSMContext):
             age=data['age'],
             gender=data['gender'],
             activity_level=data['activity_level'],
-            goal=goal  # <-- Используем переменную goal
+            goal=goal
         )
 
         # Формируем ответ
@@ -406,7 +406,7 @@ async def process_goal(message: types.Message, state: FSMContext):
 <b>Теперь вы можете:</b>
 • Использовать /get_plan для плана тренировок
 • Отслеживать питание через /track
-• Смотреть статистику через /stats
+• Смотреть статистику через /quickstats
 """
 
         await message.answer(response, reply_markup=get_main_keyboard())
@@ -446,7 +446,8 @@ async def handle_nutrition_button(message: types.Message):
         "/track - Записать питание\n"
         "/weight - Записать вес\n"
         "/today - Сегодняшние данные\n"
-        "/calories - Моя норма КБЖУ"
+        "/calories - Моя норма КБЖУ\n"
+        "/weekly_stats - Статистика за неделю"
     )
 
 
@@ -457,7 +458,8 @@ async def handle_stats_button(message: types.Message):
         "📊 <b>Статистика</b>\n\n"
         "Смотрите ваш прогресс и аналитику.\n\n"
         "📋 <b>Команды:</b>\n"
-        "/stats - Статистика за неделю\n"
+        "/quickstats - Быстрая статистика\n"
+        "/weekly_stats - Статистика за неделю\n"
         "/analytics - Полный отчет в Excel"
     )
 
@@ -560,16 +562,16 @@ async def test_all_commands(message: types.Message):
     response += "• /track - запись питания\n"
     response += "• /weight - запись веса\n"
     response += "• /today - сегодняшние данные\n"
-    response += "• /calories - КБЖУ\n\n"
+    response += "• /calories - КБЖУ\n"
+    response += "• /weekly_stats - статистика за неделю\n\n"
 
     # Проверяем команды training
     response += "<b>training_router команды:</b>\n"
-    response += "• /get_plan - план тренировок\n"
-    response += "• /test_training - тест роутера\n\n"
+    response += "• /get_plan - план тренировок\n\n"
 
     # Проверяем команды analytics
     response += "<b>analytics_router команды:</b>\n"
-    response += "• /stats - статистика\n"
+    response += "• /quickstats - быстрая статистика\n"
     response += "• /analytics - полный отчет\n\n"
 
     response += "👉 Попробуйте: /track 120 50 200 1800"
@@ -579,13 +581,13 @@ async def test_all_commands(message: types.Message):
 
 # ============ ОБРАБОТКА ЛЮБЫХ ДРУГИХ СООБЩЕНИЙ ============
 
-@router.message()
-async def handle_unknown_message(message: types.Message):
-    """Обработка неизвестных сообщений"""
-    await message.answer(
-        "🤖 Я не понял ваше сообщение.\n\n"
-        "Используйте кнопки ниже или команды:\n"
-        "/help - список команд\n"
-        "/start - начало работы",
-        reply_markup=get_main_keyboard()
-    )
+#@router.message()
+#async def handle_unknown_message(message: types.Message):
+ #   """Обработка неизвестных сообщений"""
+  #  await message.answer(
+   #     "🤖 Я не понял ваше сообщение.\n\n"
+    #    "Используйте кнопки ниже или команды:\n"
+     #   "/help - список команд\n"
+      #  "/start - начало работы",
+       # reply_markup=get_main_keyboard()
+    #)

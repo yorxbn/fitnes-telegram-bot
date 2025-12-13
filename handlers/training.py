@@ -166,8 +166,14 @@ async def process_training_days(message: types.Message, state: FSMContext):
         # Генерируем план через AI
         training_plan = await ai_client.generate_training_plan(prompt)
 
+        # ИСПРАВЛЕНО: Удаляем сообщение "загрузка" и отправляем новое
+        try:
+            await wait_msg.delete()
+        except:
+            pass  # Игнорируем ошибку если сообщение уже удалено
+
         # Отправляем результат
-        await wait_msg.edit_text(
+        await message.answer(
             f"✅ <b>Ваш индивидуальный план тренировок готов!</b>\n\n"
             f"<b>📍 Место:</b> {location}\n"
             f"<b>📅 Дни:</b> {training_days}\n\n"
@@ -177,7 +183,14 @@ async def process_training_days(message: types.Message, state: FSMContext):
 
     except Exception as e:
         logger.error(f"Ошибка генерации плана: {e}", exc_info=True)
-        await wait_msg.edit_text(
+        
+        # ИСПРАВЛЕНО: Удаляем сообщение "загрузка" и отправляем ошибку
+        try:
+            await wait_msg.delete()
+        except:
+            pass
+        
+        await message.answer(
             "❌ <b>Не удалось сгенерировать план тренировок.</b>\n\n"
             "Возможные причины:\n"
             "1. Проблема с подключением к AI\n"
@@ -217,4 +230,4 @@ async def training_info_command(message: types.Message):
 @router.message(Command("test_training"))
 async def test_training_command(message: types.Message):
     """Тестовая команда для проверки работы роутера"""
-    await message.answer(" Роутер тренировок работает корректно!")
+    await message.answer("✅ Роутер тренировок работает корректно!")

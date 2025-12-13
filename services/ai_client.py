@@ -19,6 +19,7 @@ class AIClient:
         """Генерация плана тренировок через AI API"""
 
         if not self.api_key:
+            logger.warning("AI_API_KEY не настроен. Используется запасной план.")
             return self._get_fallback_training_plan()
 
         payload = {
@@ -45,7 +46,8 @@ class AIClient:
             "Content-Type": "application/json"
         }
 
-        async with aiohttp.ClientSession() as session:
+        # ИСПРАВЛЕНО: Добавлен connector с ssl=False для MacOS
+        async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session:
             try:
                 async with session.post(self.api_url, json=payload, headers=headers, timeout=30) as response:
                     if response.status == 200:
@@ -69,6 +71,7 @@ class AIClient:
         """Генерация рекомендаций по питанию"""
 
         if not self.api_key:
+            logger.warning("AI_API_KEY не настроен. Используются запасные рекомендации.")
             return self._get_fallback_nutrition_advice(user_data)
 
         prompt = f"""
@@ -116,7 +119,8 @@ class AIClient:
             "Content-Type": "application/json"
         }
 
-        async with aiohttp.ClientSession() as session:
+        # ИСПРАВЛЕНО: Добавлен connector с ssl=False
+        async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(ssl=False)) as session:
             try:
                 async with session.post(self.api_url, json=payload, headers=headers, timeout=30) as response:
                     if response.status == 200:
