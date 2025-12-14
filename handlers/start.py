@@ -272,7 +272,8 @@ async def process_activity(message: types.Message, state: FSMContext):
         "🔥 Очень высокая": "очень высокая"
     }
 
-    await state.update_data(activity_level=activity_map[text])
+    activity = activity_map[text]
+    await state.update_data(activity_level=activity)
 
     await message.answer(
         "✅ <b>Уровень активности сохранен!</b>\n\n"
@@ -301,7 +302,8 @@ async def process_experience(message: types.Message, state: FSMContext):
         "🏆 Опытный": "опытный"
     }
 
-    await state.update_data(experience=experience_map[text])
+    experience = experience_map[text]
+    await state.update_data(experience=experience)
 
     await message.answer(
         "✅ <b>Уровень подготовки сохранен!</b>\n\n"
@@ -346,7 +348,7 @@ async def process_goal(message: types.Message, state: FSMContext):
         "📈 Набор массы": "набор массы"
     }
 
-    goal = goal_map[text]
+    goal = goal_map[text]  # <-- ВАЖНО: цель берется из маппинга текста сообщения
 
     # Сохраняем пользователя
     success = await db_manager.add_user(
@@ -357,7 +359,7 @@ async def process_goal(message: types.Message, state: FSMContext):
         gender=data['gender'],
         activity_level=data['activity_level'],
         experience=data['experience'],
-        goal=goal,
+        goal=goal,  # <-- Используем переменную goal, а не data['goal']
         username=message.from_user.username,
         full_name=message.from_user.full_name
     )
@@ -379,7 +381,7 @@ async def process_goal(message: types.Message, state: FSMContext):
             age=data['age'],
             gender=data['gender'],
             activity_level=data['activity_level'],
-            goal=goal
+            goal=goal  # <-- Используем переменную goal
         )
 
         # Формируем ответ
