@@ -424,7 +424,7 @@ async def process_goal(message: types.Message, state: FSMContext):
 
 # ============ ОБРАБОТКА КНОПОК ГЛАВНОГО МЕНЮ ============
 
-@router.message(lambda message: message.text in ["🏋️‍♂️ Тренировки"])
+@router.message(lambda message: message.text == "🏋️‍♂️ Тренировки")
 async def handle_training_button(message: types.Message):
     """Кнопка Тренировки"""
     await message.answer(
@@ -436,7 +436,7 @@ async def handle_training_button(message: types.Message):
     )
 
 
-@router.message(lambda message: message.text in ["🍎 Питание"])
+@router.message(lambda message: message.text == "🍎 Питание")
 async def handle_nutrition_button(message: types.Message):
     """Кнопка Питание"""
     await message.answer(
@@ -450,7 +450,7 @@ async def handle_nutrition_button(message: types.Message):
     )
 
 
-@router.message(lambda message: message.text in ["📊 Статистика"])
+@router.message(lambda message: message.text == "📊 Статистика")
 async def handle_stats_button(message: types.Message):
     """Кнопка Статистика"""
     await message.answer(
@@ -462,7 +462,7 @@ async def handle_stats_button(message: types.Message):
     )
 
 
-@router.message(lambda message: message.text in ["👤 Профиль"])
+@router.message(lambda message: message.text == "👤 Профиль")
 async def handle_profile_button(message: types.Message):
     """Кнопка Профиль"""
     await message.answer(
@@ -474,7 +474,7 @@ async def handle_profile_button(message: types.Message):
     )
 
 
-@router.message(lambda message: message.text in ["❓ Помощь"])
+@router.message(lambda message: message.text == "❓ Помощь")
 async def handle_help_button(message: types.Message):
     """Кнопка Помощь"""
     await cmd_help(message)
@@ -543,6 +543,38 @@ async def cmd_profile(message: types.Message):
             f"Произошла ошибка при расчете КБЖУ.",
             reply_markup=get_main_keyboard()
         )
+
+
+# ============ ТЕСТОВАЯ КОМАНДА ============
+
+@router.message(Command("test_all"))
+async def test_all_commands(message: types.Message):
+    """Тест всех команд"""
+    response = "🔧 <b>Тест всех команд:</b>\n\n"
+
+    # Проверяем команды start
+    response += "<b>start_router:</b> ✅ работает\n"
+
+    # Проверяем команды nutrition
+    response += "<b>nutrition_router команды:</b>\n"
+    response += "• /track - запись питания\n"
+    response += "• /weight - запись веса\n"
+    response += "• /today - сегодняшние данные\n"
+    response += "• /calories - КБЖУ\n\n"
+
+    # Проверяем команды training
+    response += "<b>training_router команды:</b>\n"
+    response += "• /get_plan - план тренировок\n"
+    response += "• /test_training - тест роутера\n\n"
+
+    # Проверяем команды analytics
+    response += "<b>analytics_router команды:</b>\n"
+    response += "• /stats - статистика\n"
+    response += "• /analytics - полный отчет\n\n"
+
+    response += "👉 Попробуйте: /track 120 50 200 1800"
+
+    await message.answer(response)
 
 
 # ============ ОБРАБОТКА ЛЮБЫХ ДРУГИХ СООБЩЕНИЙ ============

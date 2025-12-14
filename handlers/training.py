@@ -4,12 +4,18 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from services.database import db_manager
 from services.ai_client import AIClient
-from services.calculator import calculate_kbj
 import logging
 
 logger = logging.getLogger(__name__)
 router = Router()
-ai_client = AIClient()
+
+# Создаем клиент для AI
+try:
+    ai_client = AIClient()
+    logger.info("AI клиент инициализирован")
+except Exception as e:
+    logger.error(f"Ошибка инициализации AI клиента: {e}")
+    ai_client = None
 
 
 class TrainingOptions(StatesGroup):
@@ -27,6 +33,14 @@ async def get_training_plan_command(message: types.Message, state: FSMContext):
         await message.answer(
             "📋 Сначала заполните анкету через /questionnaire\n"
             "чтобы я мог создать индивидуальный план тренировок для вас!"
+        )
+        return
+
+    # Проверяем доступность AI
+    if ai_client is None:
+        await message.answer(
+            "❌ Сейчас генератор тренировок временно недоступен.\n"
+            "Попробуйте позже или обратитесь к администратору."
         )
         return
 
@@ -52,11 +66,11 @@ async def get_training_plan_command(message: types.Message, state: FSMContext):
 @router.message(TrainingOptions.waiting_for_location)
 async def process_training_location(message: types.Message, state: FSMContext):
     """Обработка выбора места тренировок"""
-    location = message.text
+    location = message.text.strip()
     valid_locations = ["🏠 Дома", "🏋️‍♂️ Зал", "🏃‍♂️ Улица"]
 
     if location not in valid_locations:
-        await message.answer("Пожалуйста, выберите один из предложенных вариантов:")
+        await message.answer("❌ Пожалуйста, выберите один из предложенных вариантов:")
         return
 
     await state.update_data(location=location)
@@ -84,14 +98,32 @@ async def process_training_location(message: types.Message, state: FSMContext):
 @router.message(TrainingOptions.waiting_for_days)
 async def process_training_days(message: types.Message, state: FSMContext):
     """Обработка выбора дней тренировок и генерация плана"""
-    training_days = message.text
+    training_days = message.text.strip()
 
-    # Получаем все данные
+    # Получаем все данные из состояния
     user_data = await state.get_data()
     location = user_data.get('location', '🏋️‍♂️ Зал')
 
-    # Получаем данные пользователя из БД
+    # Получаем данные пользователя из БД (еще раз, для надежности)
     user = await db_manager.get_user(message.from_user.id)
+    if not user:
+        await message.answer(
+            "❌ Ошибка: данные пользователя не найдены\n"
+            "Заполните анкету: /questionnaire",
+            reply_markup=types.ReplyKeyboardRemove()
+        )
+        await state.clear()
+        return
+
+    # Проверяем доступность AI
+    if ai_client is None:
+        await message.answer(
+            "❌ Сейчас генератор тренировок временно недоступен.\n"
+            "Попробуйте позже.",
+            reply_markup=types.ReplyKeyboardRemove()
+        )
+        await state.clear()
+        return
 
     # Отправляем сообщение о генерации
     wait_msg = await message.answer(
@@ -144,9 +176,13 @@ async def process_training_days(message: types.Message, state: FSMContext):
         )
 
     except Exception as e:
-        logger.error(f"Ошибка генерации плана: {e}")
+        logger.error(f"Ошибка генерации плана: {e}", exc_info=True)
         await wait_msg.edit_text(
             "❌ <b>Не удалось сгенерировать план тренировок.</b>\n\n"
+            "Возможные причины:\n"
+            "1. Проблема с подключением к AI\n"
+            "2. Не хватает данных о пользователе\n"
+            "3. Ошибка в запросе\n\n"
             "Попробуйте позже или обратитесь к администратору."
         )
 
@@ -176,3 +212,9 @@ async def training_info_command(message: types.Message):
 • Прогрессию нагрузок
     """
     await message.answer(info_text)
+
+
+@router.message(Command("test_training"))
+async def test_training_command(message: types.Message):
+    """Тестовая команда для проверки работы роутера"""
+    await message.answer(" Роутер тренировок работает корректно!")
