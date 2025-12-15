@@ -8,26 +8,19 @@ import logging
 
 logger = logging.getLogger(__name__)
 router = Router()
-
-# Создаем клиент для AI
 try:
     ai_client = AIClient()
     logger.info("AI клиент инициализирован")
 except Exception as e:
     logger.error(f"Ошибка инициализации AI клиента: {e}")
     ai_client = None
-
-
 class TrainingOptions(StatesGroup):
     waiting_for_location = State()
     waiting_for_days = State()
 
-
 @router.message(Command("get_plan"))
 async def get_training_plan_command(message: types.Message, state: FSMContext):
     """Получить индивидуальный план тренировок"""
-
-    # Проверяем, заполнена ли анкета
     user = await db_manager.get_user(message.from_user.id)
     if not user:
         await message.answer(
@@ -35,16 +28,12 @@ async def get_training_plan_command(message: types.Message, state: FSMContext):
             "чтобы я мог создать индивидуальный план тренировок для вас!"
         )
         return
-
-    # Проверяем доступность AI
     if ai_client is None:
         await message.answer(
             "❌ Сейчас генератор тренировок временно недоступен.\n"
             "Попробуйте позже или обратитесь к администратору."
         )
         return
-
-    # Спрашиваем место тренировок
     keyboard = types.ReplyKeyboardMarkup(
         keyboard=[
             [types.KeyboardButton(text="🏠 Дома")],
@@ -54,28 +43,21 @@ async def get_training_plan_command(message: types.Message, state: FSMContext):
         resize_keyboard=True,
         one_time_keyboard=True
     )
-
     await message.answer(
-        "📍 <b>Где вы планируете тренироваться?</b>\n\n"
+        "<b>Где вы планируете тренироваться?</b>\n\n"
         "Это поможет создать подходящую программу упражнений.",
         reply_markup=keyboard
     )
     await state.set_state(TrainingOptions.waiting_for_location)
-
-
 @router.message(TrainingOptions.waiting_for_location)
 async def process_training_location(message: types.Message, state: FSMContext):
     """Обработка выбора места тренировок"""
     location = message.text.strip()
     valid_locations = ["🏠 Дома", "🏋️‍♂️ Зал", "🏃‍♂️ Улица"]
-
     if location not in valid_locations:
         await message.answer("❌ Пожалуйста, выберите один из предложенных вариантов:")
         return
-
     await state.update_data(location=location)
-
-    # Спрашиваем дни тренировок
     keyboard = types.ReplyKeyboardMarkup(
         keyboard=[
             [types.KeyboardButton(text="Пн, Ср, Пт")],
@@ -86,25 +68,18 @@ async def process_training_location(message: types.Message, state: FSMContext):
         resize_keyboard=True,
         one_time_keyboard=True
     )
-
     await message.answer(
-        "📅 <b>Какие дни удобны для тренировок?</b>\n\n"
+        "<b>Какие дни удобны для тренировок?</b>\n\n"
         "Выберите один из вариантов или 'Индивидуально' для выбора конкретных дней.",
         reply_markup=keyboard
     )
     await state.set_state(TrainingOptions.waiting_for_days)
-
-
 @router.message(TrainingOptions.waiting_for_days)
 async def process_training_days(message: types.Message, state: FSMContext):
     """Обработка выбора дней тренировок и генерация плана"""
     training_days = message.text.strip()
-
-    # Получаем все данные из состояния
     user_data = await state.get_data()
     location = user_data.get('location', '🏋️‍♂️ Зал')
-
-    # Получаем данные пользователя из БД (еще раз, для надежности)
     user = await db_manager.get_user(message.from_user.id)
     if not user:
         await message.answer(
@@ -114,8 +89,6 @@ async def process_training_days(message: types.Message, state: FSMContext):
         )
         await state.clear()
         return
-
-    # Проверяем доступность AI
     if ai_client is None:
         await message.answer(
             "❌ Сейчас генератор тренировок временно недоступен.\n"
@@ -125,15 +98,12 @@ async def process_training_days(message: types.Message, state: FSMContext):
         await state.clear()
         return
 
-    # Отправляем сообщение о генерации
     wait_msg = await message.answer(
         "🔄 <b>Генерирую индивидуальный план тренировок...</b>\n\n"
         "Это займет несколько секунд.",
         reply_markup=types.ReplyKeyboardRemove()
     )
-
     try:
-        # Создаем промпт для AI
         prompt = f"""
         Создай детальный план тренировок для пользователя Telegram бота.
 
@@ -162,29 +132,20 @@ async def process_training_days(message: types.Message, state: FSMContext):
 
         **НЕ ИСПОЛЬЗУЙ:** медицинские советы, рекомендации по питанию (только тренировки).
         """
-
-        # Генерируем план через AI
         training_plan = await ai_client.generate_training_plan(prompt)
-
-        # ИСПРАВЛЕНО: Удаляем сообщение "загрузка" и отправляем новое
         try:
             await wait_msg.delete()
         except:
-            pass  # Игнорируем ошибку если сообщение уже удалено
-
-        # Отправляем результат
+            pass 
         await message.answer(
             f"✅ <b>Ваш индивидуальный план тренировок готов!</b>\n\n"
-            f"<b>📍 Место:</b> {location}\n"
-            f"<b>📅 Дни:</b> {training_days}\n\n"
+            f"<b>Место:</b> {location}\n"
+            f"<b>Дни:</b> {training_days}\n\n"
             f"{training_plan[:3500]}\n\n"  # Ограничиваем длину для Telegram
             f"💪 <b>Начинайте тренироваться!</b>"
         )
-
     except Exception as e:
         logger.error(f"Ошибка генерации плана: {e}", exc_info=True)
-        
-        # ИСПРАВЛЕНО: Удаляем сообщение "загрузка" и отправляем ошибку
         try:
             await wait_msg.delete()
         except:
@@ -198,10 +159,7 @@ async def process_training_days(message: types.Message, state: FSMContext):
             "3. Ошибка в запросе\n\n"
             "Попробуйте позже или обратитесь к администратору."
         )
-
     await state.clear()
-
-
 @router.message(Command("training_info"))
 async def training_info_command(message: types.Message):
     """Информация о тренировках"""
@@ -225,8 +183,6 @@ async def training_info_command(message: types.Message):
 • Прогрессию нагрузок
     """
     await message.answer(info_text)
-
-
 @router.message(Command("test_training"))
 async def test_training_command(message: types.Message):
     """Тестовая команда для проверки работы роутера"""
